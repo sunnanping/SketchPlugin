@@ -2,7 +2,7 @@
   "name": "sketch-plugin",
   "displayName": "SketchPlugin",
   "description": "AI-powered sketch generation plugin for VSCode",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "publisher": "sunnanping",
   "engines": {
     "vscode": "^1.90.0"
@@ -143,7 +143,9 @@
     "watch": "tsc -watch -p ./",
     "pretest": "npm run compile && npm run lint",
     "lint": "eslint src --ext ts",
-    "test": "node ./out/test/runTest.js"
+    "test": "node ./out/test/runTest.js",
+    "package": "vsce package",
+    "publish": "vsce publish"
   },
   "devDependencies": {
     "@types/glob": "^9.0.0",
@@ -153,6 +155,7 @@
     "@typescript-eslint/eslint-plugin": "^6.0.0",
     "@typescript-eslint/parser": "^6.0.0",
     "@vscode/test-electron": "^2.0.0",
+    "@vscode/vsce": "^2.21.0",
     "eslint": "^8.0.0",
     "glob": "^9.0.0",
     "mocha": "^10.0.0",
