@@ -49,12 +49,8 @@ export interface AIModelAdapter {
 }
 
 export interface ModelRegistry {
-  setContext(context: any): void;
   registerAdapter(adapter: AIModelAdapter): void;
   getAdapter(type: string): AIModelAdapter | null;
   getAllAdapters(): AIModelAdapter[];
   listAvailableModels(): AIModelConfig[];
-  loadConfigurations(): void;
-  initializeAdapters(): Promise<void>;
-  getEnabledAdapter(): AIModelAdapter | null;
 }
