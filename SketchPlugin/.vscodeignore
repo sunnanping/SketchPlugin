@@ -1,0 +1,8 @@
+node_modules
+.DS_Store
+*.vsix
+*.log
+.vscode
+.git
+.gitignore
+README.md
