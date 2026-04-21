@@ -1,8 +1,8 @@
 {
   "name": "sketch-plugin",
-  "displayName": "SketchPlugin",
-  "description": "AI-powered sketch generation plugin for VSCode",
-  "version": "0.0.5",
+  "displayName": "Sketch Plugin",
+  "description": "AI-powered sketch generation plugin for VS Code",
+  "version": "0.1.0",
   "publisher": "sunnanping",
   "engines": {
     "vscode": "^1.90.0"
@@ -71,38 +71,32 @@
         }
       ]
     },
-    "keybindings": [
-      {
-        "command": "sketch.generate",
-        "key": "ctrl+alt+g",
-        "mac": "cmd+alt+g",
-        "when": "editorTextFocus"
-      },
-      {
-        "command": "sketch.regenerate",
-        "key": "ctrl+alt+r",
-        "mac": "cmd+alt+r",
-        "when": "editorTextFocus"
-      },
-      {
-        "command": "sketch.iterate",
-        "key": "ctrl+alt+i",
-        "mac": "cmd+alt+i",
-        "when": "editorTextFocus"
-      },
-      {
-        "command": "sketch.settings",
-        "key": "ctrl+alt+s",
-        "mac": "cmd+alt+s",
-        "when": "editorTextFocus"
-      }
-    ],
     "configuration": {
       "title": "SketchPlugin",
       "properties": {
         "sketchPlugin.aiModels": {
           "type": "object",
-          "default": {},
+          "default": {
+            "stable-diffusion-webui": {
+              "id": "stable-diffusion-webui",
+              "name": "Stable Diffusion WebUI",
+              "type": "stable-diffusion",
+              "endpoint": "http://127.0.0.1:7860",
+              "enabled": true
+            },
+            "diffusers-local": {
+              "id": "diffusers-local",
+              "name": "Diffusers (Local)",
+              "type": "diffusers",
+              "enabled": false
+            },
+            "sketch-rnn": {
+              "id": "sketch-rnn",
+              "name": "Sketch-RNN",
+              "type": "sketch-rnn",
+              "enabled": false
+            }
+          },
           "description": "AI models configuration"
         },
         "sketchPlugin.stableDiffusionWebUI": {
@@ -111,7 +105,7 @@
             "webuiPath": "",
             "webuiPort": 7860
           },
-          "description": "Stable Diffusion WebUI configuration (webuiPath: path to webui.bat/webui.sh, webuiPort: port to monitor)"
+          "description": "Stable Diffusion WebUI configuration"
         },
         "sketchPlugin.defaultParams": {
           "type": "object",
@@ -133,6 +127,23 @@
           "type": "boolean",
           "default": false,
           "description": "Auto save generated sketches"
+        },
+        "sketchPlugin.batchExport": {
+          "type": "object",
+          "default": {
+            "enabled": true,
+            "format": "png",
+            "prefix": "sketch-"
+          },
+          "description": "Batch export settings"
+        },
+        "sketchPlugin.ocr": {
+          "type": "object",
+          "default": {
+            "enabled": true,
+            "apiKey": "helloworld"
+          },
+          "description": "OCR settings"
         }
       }
     }
@@ -141,24 +152,24 @@
     "vscode:prepublish": "npm run compile",
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "pretest": "npm run compile && npm run lint",
-    "lint": "eslint src --ext ts",
-    "test": "node ./out/test/runTest.js",
-    "package": "vsce package",
-    "publish": "vsce publish"
+    "test": "jest",
+    "test:coverage": "jest --coverage",
+    "lint": "eslint src --ext ts"
   },
   "devDependencies": {
     "@types/glob": "^9.0.0",
+    "@types/jest": "^29.5.0",
     "@types/mocha": "^10.0.0",
     "@types/node": "18.x",
     "@types/vscode": "^1.90.0",
     "@typescript-eslint/eslint-plugin": "^6.0.0",
     "@typescript-eslint/parser": "^6.0.0",
     "@vscode/test-electron": "^2.0.0",
-    "@vscode/vsce": "^2.21.0",
     "eslint": "^8.0.0",
     "glob": "^9.0.0",
+    "jest": "^29.5.0",
     "mocha": "^10.0.0",
+    "ts-jest": "^29.1.0",
     "typescript": "^5.0.0"
   },
   "dependencies": {

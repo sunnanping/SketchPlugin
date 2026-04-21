@@ -8,13 +8,29 @@
   "extends": [
     "eslint:recommended"
   ],
+  "env": {
+    "node": true,
+    "es6": true,
+    "mocha": true
+  },
+  "globals": {
+    "console": "readonly",
+    "Buffer": "readonly",
+    "setTimeout": "readonly",
+    "process": "readonly",
+    "NodeJS": "readonly",
+    "URL": "readonly",
+    "suite": "readonly",
+    "test": "readonly",
+    "setup": "readonly",
+    "teardown": "readonly"
+  },
   "rules": {
     "no-unused-vars": "warn",
     "no-console": "off"
   },
   "ignorePatterns": [
     "out",
-    "node_modules",
-    "test"
+    "node_modules"
   ]
 }

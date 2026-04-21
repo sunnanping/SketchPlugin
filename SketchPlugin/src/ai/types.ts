@@ -8,6 +8,7 @@ export interface InputSource {
 export interface GenerationParams {
   gridSize: 4 | 6 | 9;
   style: string;
+  styleStrength: number;
   iterations: number;
   quality: number;
   speed: number;
@@ -43,6 +44,7 @@ export interface AIModelAdapter {
   readonly type: string;
   initialize(config: AIModelConfig): Promise<void>;
   validate(): boolean;
+  checkConnection(): Promise<{ connected: boolean; message: string }>;
   generate(input: InputSource, params: GenerationParams): Promise<SketchResult[]>;
   iterate(baseSketch: SketchResult, params: GenerationParams): Promise<SketchResult[]>;
   getAvailableModels(): string[];

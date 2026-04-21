@@ -13,4 +13,5 @@ export function initializeAdapters(): void {
   modelRegistry.registerAdapter(new StableDiffusionWebUIAdapter());
   modelRegistry.registerAdapter(new DiffusersAdapter());
   modelRegistry.registerAdapter(new SketchRNNAdapter());
+  modelRegistry.loadConfigurations();
 }

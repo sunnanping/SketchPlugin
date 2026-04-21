@@ -1,59 +1,54 @@
-:root {
-  --container-padding: 16px;
-  --input-padding: 8px 12px;
-  --border-radius: 6px;
-}
-
-body {
-  padding: 0;
-  margin: 0;
-  color: var(--vscode-foreground);
-  font-size: var(--vscode-font-size);
-  font-family: var(--vscode-font-family);
-  background-color: var(--vscode-editor-background);
-}
-
+/* VSCode style */
 .container {
-  padding: var(--container-padding);
+  padding: 16px;
+  max-width: 800px;
+  margin: 0 auto;
 }
 
 h1 {
   font-size: 18px;
-  margin-top: 0;
-  margin-bottom: 16px;
+  font-weight: 600;
+  margin-bottom: 20px;
+  color: #252526;
 }
 
 h2 {
   font-size: 14px;
-  margin-top: 20px;
-  margin-bottom: 12px;
   font-weight: 600;
+  margin: 16px 0 8px 0;
+  color: #252526;
 }
 
-.input-section, .settings-section {
-  margin-bottom: 20px;
+.input-section,
+.settings-section,
+.results-section {
+  background-color: #ffffff;
+  border-radius: 4px;
+  padding: 12px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .tabs {
   display: flex;
-  gap: 4px;
   margin-bottom: 12px;
+  border-bottom: 1px solid #e0e0e0;
 }
 
 .tab {
-  flex: 1;
-  padding: 8px 12px;
-  border: 1px solid var(--vscode-panel-border);
-  background-color: var(--vscode-button-secondaryBackground);
-  color: var(--vscode-button-secondaryForeground);
+  padding: 8px 16px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
   cursor: pointer;
-  border-radius: var(--border-radius) var(--border-radius) 0 0;
-  font-size: 12px;
+  font-size: 13px;
+  color: #666;
 }
 
 .tab.active {
-  background-color: var(--vscode-button-background);
-  color: var(--vscode-button-foreground);
+  border-bottom-color: #0E639C;
+  color: #0E639C;
+  font-weight: 500;
 }
 
 .tab-content {
@@ -64,21 +59,21 @@ h2 {
   display: block;
 }
 
-textarea, input[type="text"], input[type="number"], select {
+textarea,
+input[type="text"],
+input[type="number"],
+select {
   width: 100%;
-  box-sizing: border-box;
-  padding: var(--input-padding);
-  border: 1px solid var(--vscode-input-border);
-  border-radius: var(--border-radius);
-  background-color: var(--vscode-input-background);
-  color: var(--vscode-input-foreground);
-  font-family: inherit;
-  font-size: inherit;
+  padding: 8px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  font-size: 13px;
+  background-color: #f9f9f9;
 }
 
 textarea {
-  min-height: 80px;
   resize: vertical;
+  min-height: 100px;
 }
 
 .setting {
@@ -88,102 +83,121 @@ textarea {
 .setting label {
   display: block;
   margin-bottom: 4px;
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #252526;
 }
 
-input[type="range"] {
+.setting input[type="range"] {
   width: 100%;
+}
+
+.progress-section {
+  background-color: #ffffff;
+  border-radius: 4px;
+  padding: 12px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.progress-bar {
+  height: 8px;
+  background-color: #e0e0e0;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.progress-fill {
+  height: 100%;
+  background-color: #0E639C;
+  transition: width 0.3s ease;
+}
+
+.progress-message {
+  font-size: 13px;
+  color: #252526;
+  text-align: center;
 }
 
 .actions {
   display: flex;
   gap: 8px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
+  margin-bottom: 16px;
 }
 
-.generate-btn, .action-btn {
+.generate-btn,
+.action-btn {
   padding: 8px 16px;
   border: none;
-  border-radius: var(--border-radius);
-  cursor: pointer;
+  border-radius: 4px;
   font-size: 13px;
   font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s;
 }
 
 .generate-btn {
-  background-color: var(--vscode-button-background);
-  color: var(--vscode-button-foreground);
+  background-color: #0E639C;
+  color: #ffffff;
 }
 
 .generate-btn:hover {
-  background-color: var(--vscode-button-hoverBackground);
-}
-
-.generate-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+  background-color: #1177bb;
 }
 
 .action-btn {
-  background-color: var(--vscode-button-secondaryBackground);
-  color: var(--vscode-button-secondaryForeground);
+  background-color: #f0f0f0;
+  color: #252526;
 }
 
-.results-section {
-  border-top: 1px solid var(--vscode-panel-border);
-  padding-top: 16px;
+.action-btn:hover {
+  background-color: #e0e0e0;
 }
 
 .results-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 12px;
+  margin-top: 12px;
 }
 
 .result-item {
-  border: 1px solid var(--vscode-panel-border);
-  border-radius: var(--border-radius);
-  padding: 8px;
-  background-color: var(--vscode-editor-background);
-  cursor: pointer;
-  transition: border-color 0.15s;
-}
-
-.result-item:hover {
-  border-color: var(--vscode-focusBorder);
+  position: relative;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  overflow: hidden;
+  background-color: #f9f9f9;
 }
 
 .result-item img {
   width: 100%;
-  height: auto;
-  display: block;
-  margin-bottom: 8px;
+  height: 150px;
+  object-fit: cover;
 }
 
 .result-actions {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background-color: rgba(255, 255, 255, 0.9);
+  padding: 4px;
   display: flex;
   gap: 4px;
-  flex-wrap: wrap;
+  justify-content: center;
 }
 
 .result-actions button {
-  flex: 1;
-  min-width: 60px;
   padding: 4px 8px;
+  border: none;
+  border-radius: 2px;
   font-size: 11px;
-  border: 1px solid var(--vscode-panel-border);
-  background-color: var(--vscode-button-secondaryBackground);
-  color: var(--vscode-button-secondaryForeground);
-  border-radius: 4px;
   cursor: pointer;
+  background-color: #f0f0f0;
+  color: #252526;
 }
 
 .result-actions button:hover {
-  background-color: var(--vscode-button-background);
-  color: var(--vscode-button-foreground);
-}
-
-input[type="file"] {
-  padding: 8px 0;
+  background-color: #e0e0e0;
 }
