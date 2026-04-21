@@ -4,38 +4,32 @@ import { ModelRegistry, AIModelAdapter, InputSource, GenerationParams, SketchRes
 import { ocrService } from '../utils/ocr';
 import { HistoryManager, HistoryItem } from '../utils/historyManager';
 
-export class SketchViewProvider implements vscode.WebviewViewProvider {
-  private _view?: vscode.WebviewView;
-  private _extensionUri: vscode.Uri;
-  private _modelRegistry: ModelRegistry;
-  private _historyManager: HistoryManager;
+export class SketchViewPanel {
+  public static currentPanel: SketchViewPanel | undefined;
+  private readonly _panel: vscode.WebviewPanel;
+  private readonly _extensionUri: vscode.Uri;
+  private readonly _modelRegistry: ModelRegistry;
+  private readonly _historyManager: HistoryManager;
   private _currentResults: SketchResult[] = [];
   private _selectedResult?: SketchResult;
   private _currentView: 'generate' | 'history' | 'models' = 'generate';
 
-  constructor(extensionUri: vscode.Uri, modelRegistry: ModelRegistry, historyManager: HistoryManager) {
+  private constructor(panel: vscode.WebviewPanel, extensionUri: vscode.Uri, modelRegistry: ModelRegistry, historyManager: HistoryManager) {
+    this._panel = panel;
     this._extensionUri = extensionUri;
     this._modelRegistry = modelRegistry;
     this._historyManager = historyManager;
-  }
 
-  resolveWebviewView(
-    webviewView: vscode.WebviewView,
-    context: vscode.WebviewViewResolveContext,
-    _token: vscode.CancellationToken
-  ) {
-    this._view = webviewView;
-
-    webviewView.webview.options = {
+    this._panel.webview.options = {
       enableScripts: true,
       localResourceRoots: [
         vscode.Uri.joinPath(this._extensionUri, 'media')
       ]
     };
 
-    webviewView.webview.html = this._getHtmlForWebview(webviewView.webview);
+    this._panel.webview.html = this._getHtmlForWebview(this._panel.webview);
 
-    webviewView.webview.onDidReceiveMessage(async data => {
+    this._panel.webview.onDidReceiveMessage(async data => {
       switch (data.type) {
         case 'generate':
           await this.handleGenerate(data.payload);
@@ -100,6 +94,34 @@ export class SketchViewProvider implements vscode.WebviewViewProvider {
           break;
       }
     });
+
+    this._panel.onDidDispose(() => {
+      SketchViewPanel.currentPanel = undefined;
+    });
+  }
+
+  public static createOrShow(extensionUri: vscode.Uri, modelRegistry: ModelRegistry, historyManager: HistoryManager) {
+    const column = vscode.window.activeTextEditor ? vscode.window.activeTextEditor.viewColumn : undefined;
+
+    if (SketchViewPanel.currentPanel) {
+      SketchViewPanel.currentPanel._panel.reveal(column);
+      return SketchViewPanel.currentPanel;
+    }
+
+    const panel = vscode.window.createWebviewPanel(
+      'sketchPlugin.view',
+      'Sketch Generator',
+      column || vscode.ViewColumn.One,
+      {
+        enableScripts: true,
+        localResourceRoots: [
+          vscode.Uri.joinPath(extensionUri, 'media')
+        ]
+      }
+    );
+
+    SketchViewPanel.currentPanel = new SketchViewPanel(panel, extensionUri, modelRegistry, historyManager);
+    return SketchViewPanel.currentPanel;
   }
 
   private async handleGenerate(payload: any): Promise<void> {
@@ -549,24 +571,20 @@ export class SketchViewProvider implements vscode.WebviewViewProvider {
   }
 
   private sendResultsToWebview(results: SketchResult[]): void {
-    if (this._view) {
-      this._view.webview.postMessage({
-        type: 'results',
-        payload: results
-      });
-    }
+    this._panel.webview.postMessage({
+      type: 'results',
+      payload: results
+    });
   }
 
   private sendProgressUpdate(progress: number, message: string): void {
-    if (this._view) {
-      this._view.webview.postMessage({
-        type: 'progress',
-        payload: {
-          progress,
-          message
-        }
-      });
-    }
+    this._panel.webview.postMessage({
+      type: 'progress',
+      payload: {
+        progress,
+        message
+      }
+    });
   }
 
   private _getHtmlForWebview(webview: vscode.Webview) {
@@ -869,9 +887,15 @@ export class SketchViewProvider implements vscode.WebviewViewProvider {
         this.handleGenerateFromText(selectedText);
       } else {
         vscode.window.showInformationMessage('Generating sketch...');
+        // 切换到生成视图
+        this._currentView = 'generate';
+        this.updateWebview();
       }
     } else {
       vscode.window.showInformationMessage('Generating sketch...');
+      // 切换到生成视图
+      this._currentView = 'generate';
+      this.updateWebview();
     }
   }
 
@@ -912,49 +936,72 @@ export class SketchViewProvider implements vscode.WebviewViewProvider {
 
   public regenerateSketch() {
     vscode.window.showInformationMessage('Regenerating sketch...');
+    // 确保面板可见
+    this._panel.reveal();
+    // 切换到生成视图
+    this._currentView = 'generate';
+    this.updateWebview();
   }
 
   public iterateSketch() {
     vscode.window.showInformationMessage('Iterating sketch...');
+    // 确保面板可见
+    this._panel.reveal();
+    // 切换到生成视图
+    this._currentView = 'generate';
+    this.updateWebview();
   }
 
   public downloadSketch() {
     vscode.window.showInformationMessage('Downloading sketch...');
+    // 确保面板可见
+    this._panel.reveal();
+    // 切换到生成视图
+    this._currentView = 'generate';
+    this.updateWebview();
   }
 
   public copySketch() {
     vscode.window.showInformationMessage('Copying sketch to clipboard...');
+    // 确保面板可见
+    this._panel.reveal();
+    // 切换到生成视图
+    this._currentView = 'generate';
+    this.updateWebview();
   }
 
   public insertSketch() {
     vscode.window.showInformationMessage('Inserting sketch...');
+    // 确保面板可见
+    this._panel.reveal();
+    // 切换到生成视图
+    this._currentView = 'generate';
+    this.updateWebview();
   }
 
   public showHistory() {
+    // 确保面板可见
+    this._panel.reveal();
     this._currentView = 'history';
     this.updateWebview();
   }
 
   private async updateWebview(): Promise<void> {
-    if (this._view) {
-      this._view.webview.html = this._getHtmlForWebview(this._view.webview);
-      if (this._currentView === 'history') {
-        await this.loadHistory();
-      } else if (this._currentView === 'models') {
-        await this.loadModels();
-      }
+    this._panel.webview.html = this._getHtmlForWebview(this._panel.webview);
+    if (this._currentView === 'history') {
+      await this.loadHistory();
+    } else if (this._currentView === 'models') {
+      await this.loadModels();
     }
   }
 
   private async loadHistory(): Promise<void> {
     try {
       const history = await this._historyManager.getHistory();
-      if (this._view) {
-        this._view.webview.postMessage({
-          type: 'history-loaded',
-          payload: history
-        });
-      }
+      this._panel.webview.postMessage({
+        type: 'history-loaded',
+        payload: history
+      });
     } catch (error) {
       vscode.window.showErrorMessage(`Failed to load history: ${error}`);
     }
@@ -963,12 +1010,10 @@ export class SketchViewProvider implements vscode.WebviewViewProvider {
   private async toggleFavorite(id: string): Promise<void> {
     try {
       const isFavorite = await this._historyManager.toggleFavorite(id);
-      if (this._view) {
-        this._view.webview.postMessage({
-          type: 'favorite-updated',
-          payload: { id, isFavorite }
-        });
-      }
+      this._panel.webview.postMessage({
+        type: 'favorite-updated',
+        payload: { id, isFavorite }
+      });
     } catch (error) {
       vscode.window.showErrorMessage(`Failed to toggle favorite: ${error}`);
     }
@@ -977,8 +1022,8 @@ export class SketchViewProvider implements vscode.WebviewViewProvider {
   private async deleteHistoryItem(id: string): Promise<void> {
     try {
       const success = await this._historyManager.deleteHistoryItem(id);
-      if (success && this._view) {
-        this._view.webview.postMessage({
+      if (success) {
+        this._panel.webview.postMessage({
           type: 'history-item-deleted',
           payload: { id }
         });
@@ -992,12 +1037,10 @@ export class SketchViewProvider implements vscode.WebviewViewProvider {
   private async searchHistory(query: string): Promise<void> {
     try {
       const results = await this._historyManager.searchHistory(query);
-      if (this._view) {
-        this._view.webview.postMessage({
-          type: 'history-search-results',
-          payload: results
-        });
-      }
+      this._panel.webview.postMessage({
+        type: 'history-search-results',
+        payload: results
+      });
     } catch (error) {
       vscode.window.showErrorMessage(`Failed to search history: ${error}`);
     }
@@ -1006,12 +1049,10 @@ export class SketchViewProvider implements vscode.WebviewViewProvider {
   private async filterHistory(filters: any): Promise<void> {
     try {
       const results = await this._historyManager.filterHistory(filters);
-      if (this._view) {
-        this._view.webview.postMessage({
-          type: 'history-filter-results',
-          payload: results
-        });
-      }
+      this._panel.webview.postMessage({
+        type: 'history-filter-results',
+        payload: results
+      });
     } catch (error) {
       vscode.window.showErrorMessage(`Failed to filter history: ${error}`);
     }
@@ -1020,11 +1061,9 @@ export class SketchViewProvider implements vscode.WebviewViewProvider {
   private async clearHistory(): Promise<void> {
     try {
       await this._historyManager.clearHistory();
-      if (this._view) {
-        this._view.webview.postMessage({
-          type: 'history-cleared'
-        });
-      }
+      this._panel.webview.postMessage({
+        type: 'history-cleared'
+      });
       vscode.window.showInformationMessage('History cleared successfully');
     } catch (error) {
       vscode.window.showErrorMessage(`Failed to clear history: ${error}`);
@@ -1042,12 +1081,10 @@ export class SketchViewProvider implements vscode.WebviewViewProvider {
         enabled: true // 简化处理，实际应该从配置中读取
       }));
 
-      if (this._view) {
-        this._view.webview.postMessage({
-          type: 'models-loaded',
-          payload: models
-        });
-      }
+      this._panel.webview.postMessage({
+        type: 'models-loaded',
+        payload: models
+      });
     } catch (error) {
       vscode.window.showErrorMessage(`Failed to load models: ${error}`);
     }
@@ -1057,12 +1094,10 @@ export class SketchViewProvider implements vscode.WebviewViewProvider {
     try {
       // 实际实现应该更新配置
       vscode.window.showInformationMessage(`Model ${id} toggled`);
-      if (this._view) {
-        this._view.webview.postMessage({
-          type: 'model-toggled',
-          payload: { id }
-        });
-      }
+      this._panel.webview.postMessage({
+        type: 'model-toggled',
+        payload: { id }
+      });
     } catch (error) {
       vscode.window.showErrorMessage(`Failed to toggle model: ${error}`);
     }
@@ -1072,12 +1107,10 @@ export class SketchViewProvider implements vscode.WebviewViewProvider {
     try {
       // 实际实现应该从配置中删除模型
       vscode.window.showInformationMessage(`Model ${id} deleted`);
-      if (this._view) {
-        this._view.webview.postMessage({
-          type: 'model-deleted',
-          payload: { id }
-        });
-      }
+      this._panel.webview.postMessage({
+        type: 'model-deleted',
+        payload: { id }
+      });
     } catch (error) {
       vscode.window.showErrorMessage(`Failed to delete model: ${error}`);
     }

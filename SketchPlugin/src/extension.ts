@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { SketchViewProvider } from './views/sketchView';
+import { SketchViewPanel } from './views/sketchView';
 import { initializeAdapters, modelRegistry } from './ai';
 import { HistoryManager } from './utils/historyManager';
 
@@ -9,35 +9,40 @@ export function activate(context: vscode.ExtensionContext) {
   initializeAdapters();
   const historyManager = new HistoryManager(context);
 
-  const sketchViewProvider = new SketchViewProvider(context.extensionUri, modelRegistry, historyManager);
-  context.subscriptions.push(
-    vscode.window.registerWebviewViewProvider('sketchPlugin.view', sketchViewProvider)
-  );
-
   context.subscriptions.push(
     vscode.commands.registerCommand('sketch.generate', () => {
-      sketchViewProvider.generateSketch();
+      const panel = SketchViewPanel.createOrShow(context.extensionUri, modelRegistry, historyManager);
+      panel.generateSketch();
     }),
     vscode.commands.registerCommand('sketch.regenerate', () => {
-      sketchViewProvider.regenerateSketch();
+      const panel = SketchViewPanel.createOrShow(context.extensionUri, modelRegistry, historyManager);
+      panel.regenerateSketch();
     }),
     vscode.commands.registerCommand('sketch.iterate', () => {
-      sketchViewProvider.iterateSketch();
+      const panel = SketchViewPanel.createOrShow(context.extensionUri, modelRegistry, historyManager);
+      panel.iterateSketch();
     }),
     vscode.commands.registerCommand('sketch.download', () => {
-      sketchViewProvider.downloadSketch();
+      const panel = SketchViewPanel.createOrShow(context.extensionUri, modelRegistry, historyManager);
+      panel.downloadSketch();
     }),
     vscode.commands.registerCommand('sketch.copy', () => {
-      sketchViewProvider.copySketch();
+      const panel = SketchViewPanel.createOrShow(context.extensionUri, modelRegistry, historyManager);
+      panel.copySketch();
     }),
     vscode.commands.registerCommand('sketch.insert', () => {
-      sketchViewProvider.insertSketch();
+      const panel = SketchViewPanel.createOrShow(context.extensionUri, modelRegistry, historyManager);
+      panel.insertSketch();
     }),
     vscode.commands.registerCommand('sketch.settings', () => {
       vscode.commands.executeCommand('workbench.action.openSettings', 'sketchPlugin');
     }),
     vscode.commands.registerCommand('sketch.history', () => {
-      sketchViewProvider.showHistory();
+      const panel = SketchViewPanel.createOrShow(context.extensionUri, modelRegistry, historyManager);
+      panel.showHistory();
+    }),
+    vscode.commands.registerCommand('sketch.showPanel', () => {
+      SketchViewPanel.createOrShow(context.extensionUri, modelRegistry, historyManager);
     })
   );
 }
