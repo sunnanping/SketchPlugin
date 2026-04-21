@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import * as https from 'https';
+import axios from 'axios';
 
 export interface ModelInfo {
   id: string;
@@ -27,12 +27,75 @@ export class ModelDownloader {
         version: '1.5'
       },
       {
-        id: 'sketch-rnn-quickdraw',
-        name: 'Sketch-RNN QuickDraw',
+        id: 'sketch-rnn-bird',
+        name: 'Sketch-RNN Bird',
         type: 'sketch-rnn',
-        url: 'https://storage.googleapis.com/quickdraw-models/sketchrnn/models/quickdraw/airplane.gen.json',
-        size: '10MB',
-        description: 'Sketch-RNN model trained on QuickDraw dataset',
+        url: 'https://storage.googleapis.com/quickdraw-models/sketchRNN/large_models/bird.gen.json',
+        size: '5MB',
+        description: 'Sketch-RNN model for bird sketches',
+        version: '1.0'
+      },
+      {
+        id: 'sketch-rnn-cat',
+        name: 'Sketch-RNN Cat',
+        type: 'sketch-rnn',
+        url: 'https://storage.googleapis.com/quickdraw-models/sketchRNN/large_models/cat.gen.json',
+        size: '5MB',
+        description: 'Sketch-RNN model for cat sketches',
+        version: '1.0'
+      },
+      {
+        id: 'sketch-rnn-dog',
+        name: 'Sketch-RNN Dog',
+        type: 'sketch-rnn',
+        url: 'https://storage.googleapis.com/quickdraw-models/sketchRNN/large_models/dog.gen.json',
+        size: '5MB',
+        description: 'Sketch-RNN model for dog sketches',
+        version: '1.0'
+      },
+      {
+        id: 'sketch-rnn-elephant',
+        name: 'Sketch-RNN Elephant',
+        type: 'sketch-rnn',
+        url: 'https://storage.googleapis.com/quickdraw-models/sketchRNN/large_models/elephant.gen.json',
+        size: '5MB',
+        description: 'Sketch-RNN model for elephant sketches',
+        version: '1.0'
+      },
+      {
+        id: 'sketch-rnn-lion',
+        name: 'Sketch-RNN Lion',
+        type: 'sketch-rnn',
+        url: 'https://storage.googleapis.com/quickdraw-models/sketchRNN/large_models/lion.gen.json',
+        size: '5MB',
+        description: 'Sketch-RNN model for lion sketches',
+        version: '1.0'
+      },
+      {
+        id: 'sketch-rnn-rabbit',
+        name: 'Sketch-RNN Rabbit',
+        type: 'sketch-rnn',
+        url: 'https://storage.googleapis.com/quickdraw-models/sketchRNN/large_models/rabbit.gen.json',
+        size: '5MB',
+        description: 'Sketch-RNN model for rabbit sketches',
+        version: '1.0'
+      },
+      {
+        id: 'sketch-rnn-snake',
+        name: 'Sketch-RNN Snake',
+        type: 'sketch-rnn',
+        url: 'https://storage.googleapis.com/quickdraw-models/sketchRNN/large_models/snake.gen.json',
+        size: '5MB',
+        description: 'Sketch-RNN model for snake sketches',
+        version: '1.0'
+      },
+      {
+        id: 'sketch-rnn-turtle',
+        name: 'Sketch-RNN Turtle',
+        type: 'sketch-rnn',
+        url: 'https://storage.googleapis.com/quickdraw-models/sketchRNN/large_models/turtle.gen.json',
+        size: '5MB',
+        description: 'Sketch-RNN model for turtle sketches',
         version: '1.0'
       },
       {
@@ -47,46 +110,65 @@ export class ModelDownloader {
     ];
   }
 
+  static getSketchRnnCategories(): string[] {
+    return ['bird', 'cat', 'dog', 'elephant', 'lion', 'rabbit', 'snake', 'turtle'];
+  }
+
   static async downloadModel(model: ModelInfo, progressCallback: (progress: number, message: string) => void): Promise<string> {
-    return new Promise((resolve, reject) => {
-      // 确保模型目录存在
-      if (!fs.existsSync(ModelDownloader.MODELS_DIRECTORY)) {
-        fs.mkdirSync(ModelDownloader.MODELS_DIRECTORY, { recursive: true });
+    if (!fs.existsSync(ModelDownloader.MODELS_DIRECTORY)) {
+      fs.mkdirSync(ModelDownloader.MODELS_DIRECTORY, { recursive: true });
+    }
+
+    const fileName = path.basename(model.url);
+    const filePath = path.join(ModelDownloader.MODELS_DIRECTORY, model.type === 'sketch-rnn' ? 'sketch-rnn' : '', fileName);
+
+    if (model.type === 'sketch-rnn') {
+      const sketchRnnDir = path.join(ModelDownloader.MODELS_DIRECTORY, 'sketch-rnn');
+      if (!fs.existsSync(sketchRnnDir)) {
+        fs.mkdirSync(sketchRnnDir, { recursive: true });
       }
+    }
 
-      const fileName = path.basename(model.url);
-      const filePath = path.join(ModelDownloader.MODELS_DIRECTORY, fileName);
-      const file = fs.createWriteStream(filePath);
+    progressCallback(0, `开始下载 ${model.name}...`);
 
-      progressCallback(0, `开始下载 ${model.name}...`);
+    try {
+      const response = await axios({
+        method: 'get',
+        url: model.url,
+        responseType: 'stream',
+        timeout: 300000
+      });
 
-      https.get(model.url, (response) => {
-        const totalSize = parseInt(response.headers['content-length'] || '0', 10);
-        let downloadedSize = 0;
+      const contentLength = response.headers['content-length'];
+      const totalSize = parseInt(String(contentLength || '0'), 10);
+      let downloadedSize = 0;
 
-        response.pipe(file);
+      const writer = fs.createWriteStream(filePath);
 
-        response.on('data', (chunk) => {
-          downloadedSize += chunk.length;
-          const progress = Math.round((downloadedSize / totalSize) * 100);
-          progressCallback(progress, `下载中: ${progress}%`);
-        });
+      response.data.on('data', (chunk: Buffer) => {
+        downloadedSize += chunk.length;
+        const progress = totalSize > 0 ? Math.round((downloadedSize / totalSize) * 100) : 0;
+        progressCallback(progress, `下载中: ${progress}%`);
+      });
 
-        file.on('finish', () => {
-          file.close();
+      response.data.pipe(writer);
+
+      return new Promise((resolve, reject) => {
+        writer.on('finish', () => {
           progressCallback(100, `下载完成: ${model.name}`);
           resolve(filePath);
         });
-
-        file.on('error', (error) => {
+        writer.on('error', (error: Error) => {
           fs.unlinkSync(filePath);
           reject(error);
         });
-
-      }).on('error', (error) => {
-        reject(error);
       });
-    });
+    } catch (error) {
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      }
+      throw error;
+    }
   }
 
   static async getModelPath(modelId: string): Promise<string> {
@@ -94,6 +176,9 @@ export class ModelDownloader {
     const model = models.find(m => m.id === modelId);
     if (model) {
       const fileName = path.basename(model.url);
+      if (model.type === 'sketch-rnn') {
+        return path.join(ModelDownloader.MODELS_DIRECTORY, 'sketch-rnn', fileName);
+      }
       return path.join(ModelDownloader.MODELS_DIRECTORY, fileName);
     }
     return '';
@@ -117,5 +202,26 @@ export class ModelDownloader {
     }
 
     return this.downloadModel(model, progressCallback);
+  }
+
+  static async downloadAllSketchRnnModels(progressCallback: (progress: number, message: string) => void): Promise<void> {
+    const categories = this.getSketchRnnCategories();
+    const total = categories.length;
+    let completed = 0;
+
+    for (const category of categories) {
+      const modelId = `sketch-rnn-${category}`;
+      try {
+        await this.installModel(modelId, (p, msg) => {
+          const overallProgress = Math.round(((completed * 100 + p) / total));
+          progressCallback(overallProgress, `${msg} (${completed + 1}/${total})`);
+        });
+        completed++;
+      } catch (error) {
+        console.error(`Failed to download model for ${category}:`, error);
+      }
+    }
+
+    progressCallback(100, `下载完成: ${completed}/${total} 个模型`);
   }
 }

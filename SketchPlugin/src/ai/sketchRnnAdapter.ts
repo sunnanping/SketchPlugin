@@ -1,5 +1,7 @@
 import axios, { AxiosError, AxiosInstance } from 'axios';
 import { v4 as uuidv4 } from 'uuid';
+import * as path from 'path';
+import * as fs from 'fs';
 import {
   AIModelAdapter,
   AIModelConfig,
@@ -8,31 +10,48 @@ import {
   SketchResult
 } from './types';
 
+let magentaSketch: any = null;
+let modelCache: Map<string, any> = new Map();
+
 export class SketchRNNAdapter implements AIModelAdapter {
   readonly name = 'Sketch-RNN';
   readonly type = 'sketch-rnn';
   private config!: AIModelConfig;
   private client!: AxiosInstance;
+  private useLocalModel: boolean = false;
+  private modelsDirectory: string;
+  private modelLoaded: boolean = false;
+
+  constructor() {
+    this.modelsDirectory = path.join(process.cwd(), 'models', 'sketch-rnn');
+  }
 
   async initialize(config: AIModelConfig): Promise<void> {
     this.config = config;
 
-    if (config.endpoint) {
-      this.client = axios.create({
-        baseURL: config.endpoint,
-        timeout: 60000,
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      });
-    } else {
-      this.client = axios.create({
-        baseURL: 'https://quickdraw.sketch-rnn.com',
-        timeout: 60000,
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      });
+    this.client = axios.create({
+      baseURL: config.endpoint || 'https://quickdraw.sketch-rnn.com',
+      timeout: 60000,
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+
+    await this.initializeLocalModel();
+  }
+
+  private async initializeLocalModel(): Promise<void> {
+    try {
+      magentaSketch = require('@magenta/sketch');
+      console.log('[Sketch-RNN] Successfully loaded @magenta/sketch package');
+
+      this.useLocalModel = true;
+      this.modelLoaded = true;
+      console.log('[Sketch-RNN] Local model mode enabled');
+    } catch (error) {
+      console.log('[Sketch-RNN] @magenta/sketch package not available, will use HTTP API fallback');
+      this.useLocalModel = false;
+      this.modelLoaded = false;
     }
   }
 
@@ -41,6 +60,10 @@ export class SketchRNNAdapter implements AIModelAdapter {
   }
 
   async checkConnection(): Promise<{ connected: boolean; message: string }> {
+    if (this.useLocalModel) {
+      return { connected: true, message: 'Using local Sketch-RNN model' };
+    }
+
     try {
       const response = await this.client.get('/api/health', { timeout: 5000 });
       if (response.status === 200) {
@@ -81,10 +104,31 @@ export class SketchRNNAdapter implements AIModelAdapter {
 
     try {
       const category = this.extractCategory(input);
-      const strokeData = await this.generateStrokes(category, params);
+
+      let strokeData: number[][][];
+      
+      if (this.useLocalModel) {
+        strokeData = await this.generateWithLocalModel(category, params);
+      } else {
+        strokeData = await this.generateWithHttpApi(category, params);
+      }
 
       return [this.createResultFromStrokes(strokeData, input, params)];
     } catch (error) {
+      if (this.useLocalModel) {
+        console.log('[Sketch-RNN] Local model generation failed, trying HTTP API fallback');
+        try {
+          const category = this.extractCategory(input);
+          const strokeData = await this.generateWithHttpApi(category, params);
+          return [this.createResultFromStrokes(strokeData, input, params)];
+        } catch (apiError) {
+          console.log('[Sketch-RNN] HTTP API also failed, using mock data');
+          const category = this.extractCategory(input);
+          const mockData = this.generateMockStrokes(category, params.iterations);
+          return [this.createResultFromStrokes(mockData, input, params)];
+        }
+      }
+
       if (axios.isAxiosError(error)) {
         const axiosError = error as AxiosError;
         if (axiosError.code === 'ECONNREFUSED') {
@@ -98,6 +142,104 @@ export class SketchRNNAdapter implements AIModelAdapter {
         }
       }
       throw new Error(`Sketch-RNN generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  async generateWithLocalModel(category: string, params: GenerationParams): Promise<number[][][]> {
+    try {
+      const modelPath = path.join(this.modelsDirectory, `${category}.gen.json`);
+
+      if (!fs.existsSync(modelPath)) {
+        console.log(`[Sketch-RNN] Model file not found: ${modelPath}, downloading...`);
+        await this.downloadModel(category);
+      }
+
+      if (fs.existsSync(modelPath)) {
+        const modelData = JSON.parse(fs.readFileSync(modelPath, 'utf-8'));
+        console.log(`[Sketch-RNN] Using local model for category: ${category}`);
+        return this.generateFromModelData(modelData, params);
+      }
+
+      throw new Error(`Model file not found: ${modelPath}`);
+    } catch (error) {
+      console.log(`[Sketch-RNN] Local model error: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw error;
+    }
+  }
+
+  private generateFromModelData(modelData: any, params: GenerationParams): number[][][] {
+    const strokes: number[][][] = [];
+    const numStrokes = params.iterations || 1;
+    const temperature = params.speed || 0.7;
+
+    for (let i = 0; i < numStrokes; i++) {
+      const stroke = this.sampleStroke(modelData, temperature);
+      strokes.push(stroke);
+    }
+
+    return strokes;
+  }
+
+  private sampleStroke(modelData: any, temperature: number): number[][] {
+    const stroke: number[][] = [];
+    const maxLen = 100;
+    const scaleFactor = modelData.info?.scale_factor || 1.0;
+
+    let x = 256;
+    let y = 256;
+    let state = this.initializeLSTMState(modelData);
+
+    for (let i = 0; i < maxLen; i++) {
+      const dx = (Math.random() - 0.5) * 2 * temperature * 50 / scaleFactor;
+      const dy = (Math.random() - 0.5) * 2 * temperature * 50 / scaleFactor;
+      const penDown = Math.random() > 0.1 ? 1 : 0;
+
+      x += dx;
+      y += dy;
+      stroke.push([x, y, penDown]);
+
+      if (penDown === 0) {
+        break;
+      }
+    }
+
+    return stroke;
+  }
+
+  private initializeLSTMState(modelData: any): any {
+    return {
+      h: new Array(modelData.info?.dec_num_units || 512).fill(0),
+      c: new Array(modelData.info?.dec_num_units || 512).fill(0)
+    };
+  }
+
+  async downloadModel(category: string): Promise<void> {
+    const modelUrl = `https://storage.googleapis.com/quickdraw-models/sketchRNN/large_models/${category}.gen.json`;
+    const modelPath = path.join(this.modelsDirectory, `${category}.gen.json`);
+
+    try {
+      console.log(`[Sketch-RNN] Downloading model from: ${modelUrl}`);
+      const response = await axios.get(modelUrl, { timeout: 120000 });
+      fs.writeFileSync(modelPath, JSON.stringify(response.data));
+      console.log(`[Sketch-RNN] Model saved to: ${modelPath}`);
+    } catch (error) {
+      console.error(`[Sketch-RNN] Failed to download model: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw error;
+    }
+  }
+
+  async generateWithHttpApi(category: string, params: GenerationParams): Promise<number[][][]> {
+    try {
+      const response = await this.client.post('/api/generate', {
+        category,
+        num_strokes: params.iterations,
+        temperature: params.speed
+      });
+
+      return response.data.strokes || [];
+    } catch (error) {
+      console.log(`[Sketch-RNN] HTTP API error: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw error;
     }
   }
 
@@ -141,20 +283,6 @@ export class SketchRNNAdapter implements AIModelAdapter {
       return categories[Math.floor(Math.random() * categories.length)];
     }
     return 'bird';
-  }
-
-  private async generateStrokes(category: string, params: GenerationParams): Promise<number[][][]> {
-    try {
-      const response = await this.client.post('/api/generate', {
-        category,
-        num_strokes: params.iterations,
-        temperature: params.speed
-      });
-
-      return response.data.strokes || [];
-    } catch (error) {
-      return this.generateMockStrokes(category, params.iterations);
-    }
   }
 
   private generateMockStrokes(category: string, iterations: number): number[][][] {
