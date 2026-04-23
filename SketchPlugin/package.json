@@ -13,29 +13,18 @@
   ],
   "activationEvents": [
     "onStartupFinished",
-    "onCommand:sketch-plugin.generate",
-    "onCommand:sketch-plugin.insertToMarkdown",
-    "onView:sketch-plugin-sidebar"
+    "onCommand:sketch.generate",
+    "onCommand:sketch.regenerate",
+    "onCommand:sketch.iterate",
+    "onCommand:sketch.download",
+    "onCommand:sketch.copy",
+    "onCommand:sketch.insert",
+    "onCommand:sketch.settings",
+    "onCommand:sketch.history",
+    "onCommand:sketch.showPanel"
   ],
   "main": "./out/extension.js",
   "contributes": {
-    "viewsContainers": {
-      "activitybar": [
-        {
-          "id": "sketch-plugin",
-          "title": "SketchPlugin",
-          "icon": "resources/icon.png"
-        }
-      ]
-    },
-    "views": {
-      "sketch-plugin": [
-        {
-          "id": "sketchPlugin.view",
-          "name": "Sketch Generator"
-        }
-      ]
-    },
     "commands": [
       {
         "command": "sketch.generate",
@@ -64,28 +53,22 @@
       {
         "command": "sketch.settings",
         "title": "Open Settings"
+      },
+      {
+        "command": "sketch.showPanel",
+        "title": "Show Sketch Panel"
       }
     ],
-    "menus": {
-      "view/title": [
-        {
-          "command": "sketch.generate",
-          "when": "view == sketchPlugin.view",
-          "group": "navigation"
-        }
-      ]
-    },
     "configuration": {
       "title": "SketchPlugin",
       "properties": {
         "sketchPlugin.aiModels": {
           "type": "object",
           "default": {
-            "stable-diffusion-webui": {
-              "id": "stable-diffusion-webui",
-              "name": "Stable Diffusion WebUI",
-              "type": "stable-diffusion",
-              "endpoint": "http://127.0.0.1:7860",
+            "sketch-rnn": {
+              "id": "sketch-rnn",
+              "name": "Sketch-RNN",
+              "type": "sketch-rnn",
               "enabled": true
             },
             "diffusers-local": {
@@ -94,14 +77,15 @@
               "type": "diffusers",
               "enabled": false
             },
-            "sketch-rnn": {
-              "id": "sketch-rnn",
-              "name": "Sketch-RNN",
-              "type": "sketch-rnn",
+            "stable-diffusion-webui": {
+              "id": "stable-diffusion-webui",
+              "name": "Stable Diffusion WebUI",
+              "type": "stable-diffusion",
+              "endpoint": "http://127.0.0.1:7860",
               "enabled": false
             }
           },
-          "description": "AI models configuration"
+          "description": "AI models configuration. Priority: Sketch-RNN > Diffusers > Stable Diffusion WebUI"
         },
         "sketchPlugin.stableDiffusionWebUI": {
           "type": "object",

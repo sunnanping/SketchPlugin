@@ -9,6 +9,23 @@ export function activate(context: vscode.ExtensionContext) {
   initializeAdapters();
   const historyManager = new HistoryManager(context);
 
+  // 初始化适配器
+  setTimeout(() => {
+    modelRegistry.getAllAdapters().forEach(async (adapter) => {
+      try {
+        const config = vscode.workspace.getConfiguration('sketchPlugin');
+        const modelsConfig = config.get('aiModels', {} as Record<string, any>);
+        const adapterConfig = modelsConfig[adapter.type] || { enabled: true };
+        if (adapterConfig.enabled) {
+          await adapter.initialize(adapterConfig);
+          console.log(`[SketchPlugin] Initialized adapter: ${adapter.name}`);
+        }
+      } catch (error) {
+        console.error(`[SketchPlugin] Failed to initialize adapter ${adapter.name}:`, error);
+      }
+    });
+  }, 1000);
+
   context.subscriptions.push(
     vscode.commands.registerCommand('sketch.generate', () => {
       const panel = SketchViewPanel.createOrShow(context.extensionUri, modelRegistry, historyManager);

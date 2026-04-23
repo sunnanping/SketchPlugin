@@ -24,6 +24,8 @@ export class SketchRNNAdapter implements AIModelAdapter {
 
   constructor() {
     this.modelsDirectory = path.join(process.cwd(), 'models', 'sketch-rnn');
+    this.useLocalModel = false;
+    this.modelLoaded = false;
   }
 
   async initialize(config: AIModelConfig): Promise<void> {
@@ -56,10 +58,15 @@ export class SketchRNNAdapter implements AIModelAdapter {
   }
 
   validate(): boolean {
-    return this.config.enabled;
+    return this.config ? this.config.enabled : false;
   }
 
   async checkConnection(): Promise<{ connected: boolean; message: string }> {
+    // 检查是否初始化
+    if (!this.config) {
+      return { connected: false, message: 'Adapter not initialized' };
+    }
+
     if (this.useLocalModel) {
       return { connected: true, message: 'Using local Sketch-RNN model' };
     }

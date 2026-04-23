@@ -24,7 +24,25 @@ export class ModelRegistryImpl implements ModelRegistry {
   }
 
   listAvailableModels(): AIModelConfig[] {
-    return Array.from(this.configs.values());
+    // 按照优先级排序：Sketch-RNN > Diffusers > Stable Diffusion WebUI
+    const priorityOrder = ['sketch-rnn', 'diffusers', 'stable-diffusion'];
+    
+    return Array.from(this.configs.values()).sort((a, b) => {
+      const priorityA = priorityOrder.indexOf(a.type);
+      const priorityB = priorityOrder.indexOf(b.type);
+      
+      // 优先级高的排在前面
+      if (priorityA !== priorityB) {
+        return priorityA - priorityB;
+      }
+      
+      // 同优先级下，启用的排在前面
+      if (a.enabled !== b.enabled) {
+        return a.enabled ? -1 : 1;
+      }
+      
+      return 0;
+    });
   }
 
   loadConfigurations(): void {
@@ -40,15 +58,14 @@ export class ModelRegistryImpl implements ModelRegistry {
         });
       }
     } catch (error) {
-      console.error('Error loading AI models config:', error);
+      console.error('Error loading AI models config while loading Configurations of Sketch Registry:', error);
     }
 
-    if (!this.configs.has('stable-diffusion-webui')) {
-      this.configs.set('stable-diffusion-webui', {
-        id: 'stable-diffusion-webui',
-        name: 'Stable Diffusion WebUI',
-        type: 'stable-diffusion',
-        endpoint: 'http://127.0.0.1:7860',
+    if (!this.configs.has('sketch-rnn')) {
+      this.configs.set('sketch-rnn', {
+        id: 'sketch-rnn',
+        name: 'Sketch-RNN',
+        type: 'sketch-rnn',
         enabled: true
       });
     }
@@ -62,18 +79,17 @@ export class ModelRegistryImpl implements ModelRegistry {
       });
     }
 
-    if (!this.configs.has('sketch-rnn')) {
-      this.configs.set('sketch-rnn', {
-        id: 'sketch-rnn',
-        name: 'Sketch-RNN',
-        type: 'sketch-rnn',
+    if (!this.configs.has('stable-diffusion-webui')) {
+      this.configs.set('stable-diffusion-webui', {
+        id: 'stable-diffusion-webui',
+        name: 'Stable Diffusion WebUI',
+        type: 'stable-diffusion',
+        endpoint: 'http://127.0.0.1:7860',
         enabled: false
       });
     }
 
-    this.initializeAdapters().catch(err => {
-      console.error('Failed to initialize adapters:', err);
-    });
+    // 不在这里初始化适配器，避免异步操作影响插件激活
   }
 
   private async initializeAdapters(): Promise<void> {

@@ -11,7 +11,12 @@
 8. [模型管理](#模型管理)
 
 ---
-
+```
+/plan 为了简化本地配置和尽可能安装就能使用的目标，在程序中都要增加本地的末默认配置参数来简化配置、增加在SketchPlugin-Deployment-Guide.md中的配置本地以及远程的配置指南。AI组件按照如下优先级从高到低来使用AI能力，同一组件则是按照先本地调用后远程http-API调用优先级来设计：
+-Sketch-RNN
+-Diffusers
+-Stable Diffusion WebUI
+```
 ## 系统要求
 
 ### 最低配置
